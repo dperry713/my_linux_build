@@ -1,0 +1,13 @@
+[Unit]
+Description=GhostOS Initialization Service
+After=network-pre.target
+Before=network.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ghost-guard boot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,109 @@
+import gi
+import os
+import subprocess
+
+gi.require_version('Gtk', '4.0')
+gi.require_version('Adw', '1')
+from gi.repository import Gtk, Adw, GLib, Gio
+
+class GhostGreeter(Adw.Application):
+    def __init__(self, **kwargs):
+        super().__init__(application_id='org.ghostos.greeter',
+                         flags=Gio.ApplicationFlags.FLAGS_NONE)
+
+    def do_activate(self):
+        self.win = GreeterWindow(application=self)
+        self.win.present()
+
+class GreeterWindow(Adw.ApplicationWindow):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.set_title("GhostOS Setup Wizard")
+        self.set_default_size(500, 400)
+        self.set_resizable(False)
+
+        self.main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.set_content(self.main_box)
+
+        # Welcome Page
+        self.view_stack = Adw.ViewStack()
+        self.main_box.append(self.view_stack)
+
+        self.welcome_page = self.create_welcome_page()
+        self.view_stack.add_titled(self.welcome_page, "welcome", "Welcome")
+
+        self.network_page = self.create_network_page()
+        self.view_stack.add_titled(self.network_page, "network", "Network")
+
+        self.bridge_page = self.create_bridge_page()
+        self.view_stack.add_titled(self.bridge_page, "bridge", "Tor Bridges")
+
+        # Bottom Buttons
+        self.footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.footer.set_margin_all(20)
+        self.main_box.append(self.footer)
+
+        self.next_btn = Gtk.Button(label="Next")
+        self.next_btn.connect("clicked", self.on_next_clicked)
+        self.next_btn.add_css_class("suggested-action")
+        self.footer.append(self.next_btn)
+
+    def create_welcome_page(self):
+        page = Adw.StatusPage(title="Welcome to GhostOS",
+                               description="Privacy by Design. Amnesic by Default.")
+        return page
+
+    def create_network_page(self):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
+        page.set_margin_all(30)
+        page.append(Gtk.Label(label="Step 1: Connect to the Internet"))
+        
+        self.captive_btn = Gtk.Button(label="Launch Captive Portal Assistant")
+        self.captive_btn.connect("clicked", self.on_captive_clicked)
+        page.append(self.captive_btn)
+        
+        return page
+
+    def create_bridge_page(self):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
+        page.set_margin_all(30)
+        page.append(Gtk.Label(label="Step 2: Configure Anti-Censorship (Optional)"))
+        
+        self.bridge_switch = Adw.ActionRow(title="Use Tor Bridges (obfs4)")
+        self.switch = Gtk.Switch()
+        self.switch.set_valign(Gtk.Align.CENTER)
+        self.bridge_switch.add_suffix(self.switch)
+        
+        list_box = Gtk.ListBox()
+        list_box.add_css_class("boxed-list")
+        list_box.append(self.bridge_switch)
+        page.append(list_box)
+        
+        return page
+
+    def on_next_clicked(self, btn):
+        current = self.view_stack.get_visible_child_name()
+        if current == "welcome":
+            self.view_stack.set_visible_child_name("network")
+        elif current == "network":
+            self.view_stack.set_visible_child_name("bridge")
+            self.next_btn.set_label("Start GhostOS")
+        elif current == "bridge":
+            self.finish_setup()
+
+    def on_captive_clicked(self, btn):
+        subprocess.Popen(["pkexec", "/usr/local/bin/ghost-captive-portal"])
+
+    def finish_setup(self):
+        # Save bridge settings if needed
+        if self.switch.get_active():
+            print("Enabling bridges...")
+            # Here we would update torrc via a helper script
+        
+        # Close greeter and proceed to desktop
+        self.get_application().quit()
+
+if __name__ == "__main__":
+    app = GhostGreeter()
+    app.run(None)

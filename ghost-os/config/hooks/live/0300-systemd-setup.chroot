@@ -1,0 +1,19 @@
+#!/bin/bash
+# GhostOS systemd setup hook
+# -------------------------
+
+set -e
+
+echo "Enabling GhostOS services..."
+
+# Enable ghost-init service
+systemctl enable ghost-init.service
+
+# Ensure Tor is enabled
+systemctl enable tor.service
+
+# Disable some unnecessary services to reduce attack surface
+systemctl disable bluetooth.service || true
+systemctl disable avahi-daemon.service || true
+
+echo "Systemd setup completed."

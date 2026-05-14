@@ -1,0 +1,31 @@
+# GhostOS Tor Configuration
+# -------------------------
+
+User debian-tor
+DataDirectory /var/lib/tor
+
+# Virtual address mapping for .onion
+VirtualAddrNetworkIPv4 10.192.0.0/10
+AutomapHostsOnResolve 1
+
+# TransPort for transparent proxying
+TransPort 9040
+TransListenAddress 127.0.0.1
+
+# DNSPort for DNS resolution over Tor
+DNSPort 5353
+DNSListenAddress 127.0.0.1
+
+# ControlPort for GUI communication
+ControlPort 9051
+CookieAuthentication 1
+CookieAuthFileGroupReadable 1
+
+# Logging
+Log notice file /var/log/tor/notices.log
+Log notice stdout
+
+# Pluggable Transports
+ClientTransportPlugin obfs4 exec /usr/bin/obfs4proxy
+# UseBridges 1
+# Bridge obfs4 ...

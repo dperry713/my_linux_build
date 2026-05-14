@@ -1,0 +1,23 @@
+#!/bin/bash
+# GhostOS build hook: Build ghost-guard binary
+# -------------------------------------------
+
+set -e
+
+echo "Building ghost-guard security daemon..."
+
+# 1. Install Go compiler
+apt-get update
+apt-get install -y golang-go
+
+# 2. Build the binary
+cd /usr/src/ghost-guard
+go build -o /usr/local/bin/ghost-guard main.go
+
+# 3. Cleanup
+cd /
+rm -rf /usr/src/ghost-guard
+apt-get purge -y golang-go
+apt-get autoremove -y
+
+echo "ghost-guard build completed."

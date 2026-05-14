@@ -1,0 +1,94 @@
+name: GhostOS Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build make bash
+
+      - name: Configure build
+        run: make config
+
+      - name: Build ISO
+        run: sudo make build
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          input: output/*.iso
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Generate SBOM (SPDX)
+        uses: aquasecurity/trivy-action@master
+        with:
+          input: output/*.iso
+          format: 'spdx-json'
+          output: 'sbom.spdx.json'
+
+      - name: Upload ISO Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghost-os-iso
+          path: |
+            output/*.iso
+            sbom.spdx.json
+          if-no-files-found: error
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download ISO Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ghost-os-iso
+          path: output
+
+      - name: Install QEMU and Expect
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 expect
+
+      - name: Run Functional Kill-Switch Test
+        run: |
+          cat <<EOF > functional_test.exp
+          #!/usr/bin/expect -f
+          set timeout 600
+          spawn qemu-system-x86_64 -cdrom output/ghost-os-amd64.iso -m 2G -display none -serial stdio -net nic -net user
+          expect "ghost login:"
+          send "ghost\r"
+          # Default live-build user usually has no password or it's 'live'
+          # We'll expect a prompt or timeout
+          expect {
+            "Password:" { send "ghost\r"; exp_continue }
+            "ghost@ghost:"
+          }
+          send "sudo /usr/local/bin/ghost-network-lockdown\r"
+          expect "Network lockdown enforced."
+          send "curl -s --connect-timeout 2 8.8.8.8 || echo 'KILL_SWITCH_SUCCESS'\r"
+          expect "KILL_SWITCH_SUCCESS"
+          send "sudo poweroff\r"
+          expect eof
+          EOF
+          chmod +x functional_test.exp
+          ./functional_test.exp

@@ -1,0 +1,16 @@
+# GhostOS Security & Forensics Tools
+# ---------------------------------
+
+# Hardening & Auditing
+lynis
+chkrootkit
+rkhunter
+
+# Network Auditing
+nmap
+tcpdump
+wireshark-qt
+
+# Encryption
+keepassxc
+mat2

@@ -1,0 +1,56 @@
+# GhostOS Base Package List
+# ------------------------
+
+# Core System
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+
+# Networking
+network-manager
+network-manager-gnome
+wpasupplicant
+firmware-linux-free
+firmware-iwlwifi
+firmware-realtek
+curl
+wget
+
+# Security & Privacy
+tor
+nftables
+macchanger
+cryptsetup
+iptables-persistent
+apparmor
+apparmor-utils
+apparmor-profiles
+firejail
+tpm2-tools
+mokutil
+
+# UEFI & Bootloader
+shim-signed
+grub-efi-amd64-signed
+grub-pc
+
+# Hardware Support
+intel-microcode
+amd64-microcode
+firmware-b43-installer
+firmware-bnx2
+firmware-bnx2x
+firmware-qlogic
+tlp
+tlp-rdw
+
+# Utilities
+sudo
+vim-tiny
+bash-completion
+ca-certificates
+gnupg2
+pciutils
+usbutils

@@ -1,0 +1,17 @@
+#!/bin/bash
+# GhostOS Network Lockdown Script
+# -------------------------------
+
+set -e
+
+echo "Enforcing network lockdown..."
+
+# Load nftables rules
+nft -f /etc/nftables.conf
+
+# Set system DNS to Tor DNSPort
+echo "nameserver 127.0.0.1" > /etc/resolv.conf
+# Make resolv.conf immutable to prevent NetworkManager from overwriting it
+chattr +i /etc/resolv.conf || true
+
+echo "Network lockdown enforced."

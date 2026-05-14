@@ -1,0 +1,19 @@
+#!/bin/bash
+# GhostOS MAC Randomization Script
+# --------------------------------
+
+set -e
+
+echo "Starting MAC randomization..."
+
+# Identify all Ethernet and Wi-Fi interfaces
+INTERFACES=$(ip -o link show | awk -F': ' '$2 !~ /lo/ {print $2}')
+
+for IFACE in $INTERFACES; do
+    echo "Randomizing MAC for $IFACE..."
+    ip link set dev "$IFACE" down
+    macchanger -r "$IFACE"
+    ip link set dev "$IFACE" up
+done
+
+echo "MAC randomization completed."

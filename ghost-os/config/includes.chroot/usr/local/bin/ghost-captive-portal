@@ -1,0 +1,30 @@
+#!/bin/bash
+# GhostOS Captive Portal Handler
+# ------------------------------
+
+set -e
+
+GATEWAY=$(ip route | grep default | awk '{print $3}')
+
+if [ -z "$GATEWAY" ]; then
+    echo "No gateway found. Are you connected to Wi-Fi?"
+    exit 1
+fi
+
+echo "Opening Captive Portal access to gateway: $GATEWAY"
+
+# 1. Temporarily allow HTTP/HTTPS to the gateway in nftables
+# We insert a rule at the top of the output chain
+nft insert rule inet filter output oifname "lo" accept
+nft insert rule inet filter output ip daddr $GATEWAY tcp dport { 80, 443 } accept
+
+# 2. Launch a sandboxed browser for login
+# We use firejail and a dedicated profile
+firejail --private --net=none firefox-esr "http://$GATEWAY"
+
+# 3. Once browser is closed, remove the temporary rules
+# For simplicity, we flush and reload the secure ruleset
+echo "Closing Captive Portal access..."
+/usr/local/bin/ghost-network-lockdown
+
+echo "Lockdown restored. You can now connect to Tor."
